@@ -1,10 +1,9 @@
 // Shared build settings. Put your own values in Config/Signing.xcconfig (copy
 // Signing.example.xcconfig); it is ignored by git and overrides these.
 APP_BUNDLE_ID = com.example.finlet
+NEXT_BUNDLE_ID = $(APP_BUNDLE_ID).next
+APP_GROUP_ID = group.$(APP_BUNDLE_ID)
 // Ad-hoc signing: enough for the simulator, and it keeps the entitlements the Keychain needs.
 CODE_SIGN_IDENTITY = -
 
 #include? "Signing.xcconfig"
-
-NEXT_BUNDLE_ID = $(APP_BUNDLE_ID).next
-APP_GROUP_ID = group.$(APP_BUNDLE_ID)
