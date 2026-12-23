@@ -1,0 +1,35 @@
+.DS_Store
+*.log
+__pycache__/
+
+# Xcode and Swift
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+build/
+*.xcresult
+*.xcarchive
+*.ipa
+
+# Fetched by scripts/fetch-vlckit.sh and scripts/fetch-googlecast.sh
+Vendor/
+
+# Local settings and signing
+Config/Signing.xcconfig
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+
+# Editors and agents
+.idea/
+.vscode/
+AGENTS.md
+CLAUDE.md
+.claude/
+.agents/

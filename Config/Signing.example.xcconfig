@@ -1,0 +1,4 @@
+// Copy to Config/Signing.xcconfig and fill in to run on a device. Never commit the real file.
+APP_BUNDLE_ID = com.yourname.finlet
+DEVELOPMENT_TEAM = YOURTEAMID
+CODE_SIGN_IDENTITY = Apple Development

@@ -1,0 +1,526 @@
+name: MovieTime
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+# Bundle IDs and signing. Your own values go in Config/Signing.xcconfig (ignored by git).
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    # GENERATE_INFOPLIST_FILE derives the bundle versions from these — without
+    # them the built app ships empty CFBundleShortVersionString/CFBundleVersion.
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "25"
+    SUPPORTS_MACCATALYST: NO
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  MovieTime:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - MovieTime
+    dependencies:
+      # Google Cast iOS sender SDK 4.8.4 (dynamic xcframework). Not
+      # committed: run scripts/fetch-googlecast.sh once per checkout. iOS only — never linked into the tvOS target.
+      - framework: Vendor/GoogleCast/GoogleCast.xcframework
+        embed: true
+      # Keep Watching Home-Screen widget — reads the shared
+      # App Group snapshot the app writes (same fail-closed content rule as
+      # the TV Top Shelf).
+      - target: MovieTimeWidget
+    # Multicast: Apple grants this entitlement on request, per team, and it must
+    # be enabled on the App ID. Without it, remove the key below for device
+    # builds: LAN discovery then finds nothing and you type the address.
+    entitlements:
+      path: MovieTime/MovieTime.entitlements
+      properties:
+        # UDP broadcast to 255.255.255.255:7359 (Jellyfin discovery) needs
+        # this on physical devices; without it the socket silently fails.
+        com.apple.developer.networking.multicast: true
+        # Shared snapshot for the Keep Watching widget. Device
+        # builds need the App Group registered to your team.
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    info:
+      path: MovieTime/Info.plist
+      properties:
+        AppGroupID: $(APP_GROUP_ID)
+        CFBundleDisplayName: Finlet
+        # Standard HTTPS/HTTP only — no non-exempt encryption, so skip the
+        # export-compliance prompt.
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        # iPhone: portrait only.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # iPad: landscape only, as before.
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIRequiresFullScreen: true
+        # Status bar visibility is scoped in-app (hidden only during
+        # playback — RootView.statusBarHidden). View-controller-based
+        # appearance must be ON for SwiftUI's statusBarHidden preference
+        # to apply; the old app-wide UIStatusBarHidden: true is gone.
+        UIStatusBarHidden: false
+        UIViewControllerBasedStatusBarAppearance: true
+        NSAppTransportSecurity:
+          # Self-hosted Jellyfin servers are commonly plain HTTP on the LAN.
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: Finlet looks for your Jellyfin server on your home network, and finds TVs you can cast your shows to.
+        # Voice search: the mic button on the search screens —
+        # essential for pre-readers. Kid-appropriate copy; no entitlement,
+        # plist-only.
+        NSSpeechRecognitionUsageDescription: Finlet turns what you say into a search, so kids can find shows before they can type.
+        NSMicrophoneUsageDescription: Finlet uses the microphone only while you search by voice, so kids can say the name of a show instead of typing it.
+        # Deep-link target for Spotlight results, Siri intents, and widget
+        # taps: finlet://item/<id> and finlet://play/<id> (same routing —
+        # and the same profile/rating guards — as the TV Top Shelf).
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes:
+              - finlet
+        # Google Cast discovery (iOS 14+ requires declaring the mDNS service
+        # types; CC1AD845 is Google's default media receiver app ID).
+        NSBonjourServices:
+          - _googlecast._tcp
+          - _CC1AD845._googlecast._tcp
+        UIBackgroundModes:
+          - fetch
+          # Keeps playback (and PiP) alive when the app leaves the
+          # foreground — without this, PiP silently never starts.
+          - audio
+    settings:
+      base:
+        # iPhone + iPad (1 = iPhone, 2 = iPad).
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        ENABLE_PREVIEWS: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        # Grown-up alternate app icon (brass-on-ink). actool
+        # compiles the alternate icon set and contributes the CFBundleIcons
+        # entries to the generated Info.plist — no manual plist wiring.
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconGrown
+
+  # ---------------------------------------------------------------------
+  # Finlet — the native fork for iOS 27.
+  # Shares Core/ verbatim and the data half of App/; supplies its own UI.
+  # EXCLUDES AppStore+Navigation.swift: the fork drives NavigationStack and
+  # must not inherit the iOS 16 route-stack API.
+  Finlet:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: MovieTime/Core
+      - path: MovieTime/App
+        excludes:
+          # iOS 16 composition root + root view; the fork has its own.
+          - MovieTimeApp.swift
+          - RootView.swift
+          # AppIntents references AppComposition (the 16 app's root).
+          - AppIntents.swift
+          # The bespoke route-stack API surface. This exclusion is the
+          # whole point of the split.
+          - AppStore+Navigation.swift
+      # The minimal shared-UI slice AppStore itself depends on. Everything
+      # else under MovieTime/UI is 16-app presentation and stays out.
+      - path: MovieTime/UI/Copy.swift
+      - path: MovieTime/UI/Components/Announce.swift
+      - path: MovieTime/UI/Components/Speech.swift
+      # Draws avatar picks; AppStore resolves them.
+      - path: MovieTime/UI/Components/AvatarArt.swift
+      # The KEPT card layer. These stay custom — PosterCard, ThumbCard, PersonTile, MediaRow,
+      # CardScrim, DownloadBadge, WatchedBadge — all live in Cards.swift,
+      # which reads its tokens from Theme.swift (Brand/Palette/AppFont/
+      # AppTheme) and its images from Artwork.swift. Three files, no cascade.
+      #
+      # Importing tokens is not importing policy: Cards already routes every
+      # behavioral decision through the store, never the theme (see its own
+      # note at `store.profileIsGrownUp` — identity, not `theme.mode`).
+
+      # `preferredColorScheme(.dark)` is NOT in here — it lives in
+      # MovieTimeApp.swift, which this target excludes, so the fork still
+      # follows the system appearance.
+      - path: MovieTime/UI/Theme.swift
+      - path: MovieTime/UI/Components/Artwork.swift
+      - path: MovieTime/UI/Components/Cards.swift
+      # Cards' own small dependencies: Haptics / KidProgressBar / SectionTick
+      # (Controls) and hoverLift / hoverHighlight (AdaptiveLayout). ShakeEffect
+      # was the sixth, and moved OUT of MathGate.swift to get here — importing
+      # the gate file would have put a second math-gate UI in a fork that
+      # deliberately has its own.
+      - path: MovieTime/UI/Components/Controls.swift
+      - path: MovieTime/UI/AdaptiveLayout.swift
+      # The playback ENGINE. The directory holds exactly one
+      # file, PlayerModel.swift, and it is shared
+      # rather than rewritten because it is the hard part: resume floor,
+      # progress reporting, next-episode chaining, media-segment skips,
+      # trickplay decoding, track selection, the stall watchdog and the
+      # playback diagnostics all live in it and are all already tested.
+      #
+      # The fork cannot present a player without it, and reimplementing it
+      # would be the second copy of the playback rules the whole two-app
+      # arrangement is trying not to have. Its dependencies were checked
+      # before this line went in: ResolvedPlayback, LanguageCodes,
+      # MediaSegment(s), SleepTimer, TrickplayInfo/Trickplay, ChapterMarker
+      # and PlaybackWatchdog are all in Core/, AppCopy / Announce /
+      # ReadAloud are already listed above, and PlayerVideoSurface is
+      # defined inside the file itself. Nothing cascades.
+      #
+      # Rejected: symlinking the file into Finlet/ so the `- path: Finlet`
+      # line below would sweep it up without naming it here. That hides a
+      # MovieTime file inside the fork's directory and duplicate-symbols
+      # the moment anyone adds the honest path.
+      - path: MovieTime/UI/Player
+      # The iOS 26 Video Store shares the RealityKit scene with FinletTV.
+      # StoreWalkScreen supplies touch/drag input; tvOS uses its own host.
+      - path: MovieTime/UI/RentalStore
+      # Google Cast. ONLY the manager: it is the SDK
+      # integration — session, transport, track selection, Up Next — and
+      # depends on no UI at all. CastButton and CastRemoteScreen stay with
+      # the 16 app; both are hand-built chrome, and the fork draws its own.
+      - path: MovieTime/Cast/CastManager.swift
+      - path: Finlet
+    dependencies:
+      # The same sender SDK the 16 app links (scripts/fetch-googlecast.sh). Dynamic xcframework, so it must be
+      # embedded or the app crashes at launch on a device.
+      - framework: Vendor/GoogleCast/GoogleCast.xcframework
+        embed: true
+      # Live TV's player: VLCKit plays the tuner's MPEG-2/AC-3
+      # transport stream as broadcast, which AVPlayer cannot. Dynamic, so
+      # embedded (and LGPL-2.1-compatible). NOT committed: run
+      # scripts/fetch-vlckit.sh once per checkout (Vendor/VLCKit/VERSION.txt).
+      - framework: Vendor/VLCKit/VLCKit.xcframework
+        embed: true
+    # Multicast: see the note on MovieTime. No App Group here: the fork has no
+    # widget to share a snapshot with.
+    entitlements:
+      path: Finlet/Finlet.entitlements
+      properties:
+        # UDP broadcast to 255.255.255.255:7359 (Jellyfin discovery) needs
+        # this on physical devices; without it the socket silently fails.
+        com.apple.developer.networking.multicast: true
+    info:
+      path: Finlet/Info.plist
+      properties:
+        CFBundleDisplayName: Finlet
+        ITSAppUsesNonExemptEncryption: false
+        # The launch frame paints the same ground as the first screen
+        # (`AppTheme.finlet.bg` = systemBackground): white in light, black
+        # in dark. The colour set lives in Finlet/Assets.xcassets.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: Finlet looks for your Jellyfin server on your home network, and finds TVs you can cast your shows to.
+        # Cast discovery: iOS 14+ refuses mDNS browsing for service types the
+        # app has not declared, so without these the picker finds nothing and
+        # fails silently. CC1AD845 is Google's default media receiver.
+        NSBonjourServices:
+          - _googlecast._tcp
+          - _CC1AD845._googlecast._tcp
+        # Declaring orientations is an App Store requirement — an upload with
+        # no UISupportedInterfaceOrientations is rejected outright (validation
+        # error 90474). The 16 app answers it with iPhone-portrait /
+        # iPad-landscape + UIRequiresFullScreen; the fork does NOT inherit
+        # that. UIRequiresFullScreen is deprecated as of iOS 26 (the compiler
+        # says so) and will be ignored, and iPadOS 26 puts every app in a
+        # resizable window regardless — so the fork supports all four
+        # orientations on iPad, which is also what multitasking requires of an
+        # app that does not claim full screen. iPhone stays portrait: a kid
+        # app that flips while a kid holds it sideways in bed is worse.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Playback. The fork's player is AVPlayerViewController
+        # with PiP enabled, and the 16 app's plist already records what
+        # happens without this key: PiP silently never starts, because the
+        # audio session is torn down the instant the app leaves the
+        # foreground. Same reason, same key, one entry — `fetch` is not
+        # copied over, the fork has no background refresh work.
+        UIBackgroundModes:
+          - audio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NEXT_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # A separate app from MovieTime, so it has its own build counter.
+        CURRENT_PROJECT_VERSION: "45"
+
+  # ---------------------------------------------------------------------
+  # FinletTV — the native Apple TV app for tvOS 27.
+  # Shares Core/App policy and the kept card/artwork layer; supplies its own
+  # tvOS entry, navigation, Browse/Search/Home/Settings surfaces.
+  FinletTV:
+    type: application
+    platform: tvOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: MovieTime/Core
+      - path: MovieTime/App
+        excludes:
+          - MovieTimeApp.swift
+          - RootView.swift
+          - AppIntents.swift
+          - AppStore+Navigation.swift
+      - path: MovieTime/UI/Copy.swift
+      - path: MovieTime/UI/Components/Announce.swift
+      - path: MovieTime/UI/Components/Speech.swift
+      # Draws avatar picks; AppStore resolves them.
+      - path: MovieTime/UI/Components/AvatarArt.swift
+      - path: MovieTime/UI/Theme.swift
+      - path: MovieTime/UI/Components/Artwork.swift
+      - path: MovieTime/UI/Components/Cards.swift
+      - path: MovieTime/UI/Components/Controls.swift
+      - path: MovieTime/UI/AdaptiveLayout.swift
+      - path: MovieTime/UI/Player
+      # Shared RealityKit rental-store scene. Core
+      # math lives under MovieTime/Core/RentalStore (already in via Core/).
+      # Exclude the iOS-only walk host and touch sticks — FinletTV has its
+      # own GCEventViewController host (FinletTVStoreWalkScreen).
+      - path: MovieTime/UI/RentalStore
+        excludes:
+          - StoreTouchControls.swift
+          - StoreWalkScreen.swift
+      - path: Finlet
+        excludes:
+          - FinletApp.swift
+          - FinletNavigation.swift
+          - FinletShell.swift
+          - FinletPlayer.swift
+          - FinletPictureInPicture.swift
+          - FinletPlayerLaunchHook.swift
+          - FinletOrientation.swift
+          - FinletCastRemote.swift
+          - FinletDownloadsScreen.swift
+          - FinletDownloadsDemo.swift
+          - FinletProofSheet.swift
+          - FinletEntry.swift
+          - FinletServerSetupScreen.swift
+          - FinletProfilePicker.swift
+          - FinletAvatarPicker.swift
+          - FinletHomeScreen.swift
+          - FinletMediaRow.swift
+          - FinletBrowseScreen.swift
+          - FinletGridContent.swift
+          - FinletGridScreen.swift
+          - FinletDetailScreen.swift
+          - FinletDetailActions.swift
+          - FinletDetailEpisodes.swift
+          - FinletCardContextMenu.swift
+          - FinletRowCurationSheet.swift
+          - FinletParentProof.swift
+          - FinletTheme.swift
+          - FinletSettingsGate.swift
+          - FinletSettingsPINSetup.swift
+          - FinletSettingsScreen.swift
+          - FinletServerConnectionsScreen.swift
+          - FinletConnectionStatus.swift
+          - FinletViewingReportScreen.swift
+          - FinletLaunchHooks.swift
+          # iOS Live TV screens; FinletTV has its own. The engine, guide
+          # model and shared bits in Finlet/LiveTV/ are compiled into both.
+          - LiveTV/iOS/**
+          - Info.plist
+          - Finlet.entitlements
+          - Assets.xcassets
+      - path: FinletTV
+    # No entitlements on purpose: tvOS has no Cast, so multicast is not needed,
+    # and there is no widget or Top Shelf extension.
+    info:
+      path: FinletTV/Info.plist
+      properties:
+        CFBundleDisplayName: Finlet
+        ITSAppUsesNonExemptEncryption: false
+        # Top Shelf / deep links: finlet://item/<id>, finlet://play/<id>.
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes:
+              - finlet
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: Finlet looks for your Jellyfin server on your home network.
+        # Lets GCEventViewController own the Siri Remote while the 3D store
+        # is up.
+        GCSupportsControllerUserInteraction: true
+        # Grown-up trailer handoff to the YouTube app (youtube://watch/<id>);
+        # canOpenURL needs the scheme listed. See FinletTVTrailers.swift.
+        LSApplicationQueriesSchemes:
+          - youtube
+    dependencies:
+      - sdk: RealityKit.framework
+      - sdk: GameController.framework
+      # Live TV's player (see the Finlet target): run scripts/fetch-vlckit.sh.
+      - framework: Vendor/VLCKit/VLCKit.xcframework
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NEXT_BUNDLE_ID)
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        TARGETED_DEVICE_FAMILY: "3"
+        # tvOS has its own build counter.
+        CURRENT_PROJECT_VERSION: "26"
+
+  # Unit tests for the fork. Deliberately NOT sharing MovieTimeTests' files:
+  # all of them say `@testable import MovieTime`, and the fork's module is
+  # `Finlet`, so a shared Core test file cannot compile in both targets without
+  # either #if-ing the import everywhere or promoting Core/ to its own module.
+  # These tests cover the seam the fork introduced.
+  FinletTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - FinletTests
+    dependencies:
+      - target: Finlet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NEXT_BUNDLE_ID).tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Finlet.app/Finlet
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  # Unit tests for FinletTV. Same module-boundary reason as
+  # FinletTests: the host module is `FinletTV`, so these files say
+  # `@testable import FinletTV` and must not share sources with FinletTests.
+  FinletTVTests:
+    type: bundle.unit-test
+    platform: tvOS
+    deploymentTarget: "27.0"
+    sources:
+      - FinletTVTests
+    dependencies:
+      - target: FinletTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NEXT_BUNDLE_ID).tvtests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/FinletTV.app/FinletTV
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  # Siri Remote driven (XCUIRemote) navigation tests against
+  # scripts/mock_jellyfin.py. Skip unless TEST_RUNNER_MT_MOCK_URL is set.
+  FinletTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    deploymentTarget: "27.0"
+    sources:
+      - FinletTVUITests
+    dependencies:
+      - target: FinletTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(NEXT_BUNDLE_ID).tvuitests
+        TEST_TARGET_NAME: FinletTV
+  # iOS Home-Screen widget: Keep Watching from the shared App
+  # Group snapshot the app writes (TopShelfStore — the same fail-closed
+  # kid-safe rule the retired TV Top Shelf used). Device builds need the App Group
+  # registered to your team. Simulator builds need nothing.
+  MovieTimeWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: MovieTimeWidget
+      # Shared snapshot model — also compiled into the apps via MovieTime/Core.
+      - path: MovieTime/Core/TopShelf/TopShelfSnapshot.swift
+    entitlements:
+      path: MovieTimeWidget/MovieTimeWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    info:
+      path: MovieTimeWidget/Info.plist
+      properties:
+        AppGroupID: $(APP_GROUP_ID)
+        CFBundleDisplayName: Finlet
+        ITSAppUsesNonExemptEncryption: false
+        # Versions come from the same project-level MARKETING_VERSION /
+        # CURRENT_PROJECT_VERSION the app targets use.
+
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # The widget fetches poster thumbnails itself (its own process —
+        # the app's session never crosses the extension boundary), and
+        # self-hosted Jellyfin servers are commonly plain HTTP on the LAN:
+        # same ATS exemption as both apps, or every poster load fails.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widget
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+
+  MovieTimeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - MovieTimeUITests
+    dependencies:
+      - target: MovieTime
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        TEST_TARGET_NAME: MovieTime
+  MovieTimeTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - MovieTimeTests
+    dependencies:
+      - target: MovieTime
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/MovieTime.app/MovieTime
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  MovieTime:
+    build:
+      targets:
+        MovieTime: all
+        MovieTimeTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MovieTimeTests
+        - MovieTimeUITests
+  Finlet:
+    build:
+      targets:
+        Finlet: all
+        FinletTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FinletTests
+  FinletTV:
+    build:
+      targets:
+        FinletTV: all
+        FinletTVTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FinletTVTests
+        - FinletTVUITests

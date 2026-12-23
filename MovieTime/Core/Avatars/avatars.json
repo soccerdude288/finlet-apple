@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "collections": [
+    {
+      "id": "animals",
+      "name": "Animals",
+      "art": "emoji",
+      "icons": [
+        { "id": "animals.fox", "name": "Fox", "emoji": "🦊" },
+        { "id": "animals.octopus", "name": "Octopus", "emoji": "🐙" },
+        { "id": "animals.owl", "name": "Owl", "emoji": "🦉" },
+        { "id": "animals.frog", "name": "Frog", "emoji": "🐸" },
+        { "id": "animals.panda", "name": "Panda", "emoji": "🐼" },
+        { "id": "animals.lion", "name": "Lion", "emoji": "🦁" },
+        { "id": "animals.bunny", "name": "Bunny", "emoji": "🐰" },
+        { "id": "animals.turtle", "name": "Turtle", "emoji": "🐢" },
+        { "id": "animals.puppy", "name": "Puppy", "emoji": "🐶" },
+        { "id": "animals.kitty", "name": "Kitty", "emoji": "🐱" },
+        { "id": "animals.whale", "name": "Whale", "emoji": "🐳" },
+        { "id": "animals.butterfly", "name": "Butterfly", "emoji": "🦋" },
+        { "id": "animals.ladybug", "name": "Ladybug", "emoji": "🐞" },
+        { "id": "animals.bee", "name": "Bee", "emoji": "🐝" },
+        { "id": "animals.flamingo", "name": "Flamingo", "emoji": "🦩" },
+        { "id": "animals.penguin", "name": "Penguin", "emoji": "🐧" }
+      ]
+    },
+    {
+      "id": "fantasy",
+      "name": "Dinos and Dragons",
+      "art": "emoji",
+      "icons": [
+        { "id": "fantasy.unicorn", "name": "Unicorn", "emoji": "🦄" },
+        { "id": "fantasy.dragon", "name": "Dragon", "emoji": "🐉" },
+        { "id": "fantasy.t-rex", "name": "T. rex", "emoji": "🦖" },
+        { "id": "fantasy.long-neck", "name": "Long-neck dino", "emoji": "🦕" }
+      ]
+    },
+    {
+      "id": "space",
+      "name": "Space and Robots",
+      "art": "emoji",
+      "icons": [
+        { "id": "space.rocket", "name": "Rocket", "emoji": "🚀" },
+        { "id": "space.robot", "name": "Robot", "emoji": "🤖" },
+        { "id": "space.alien", "name": "Space invader", "emoji": "👾" },
+        { "id": "space.ufo", "name": "Flying saucer", "emoji": "🛸" },
+        { "id": "space.star", "name": "Star", "emoji": "⭐️" },
+        { "id": "space.rainbow", "name": "Rainbow", "emoji": "🌈" }
+      ]
+    },
+    {
+      "id": "fun",
+      "name": "Fun Stuff",
+      "art": "emoji",
+      "icons": [
+        { "id": "fun.watermelon", "name": "Watermelon", "emoji": "🍉" },
+        { "id": "fun.soccer-ball", "name": "Soccer ball", "emoji": "⚽️" },
+        { "id": "fun.guitar", "name": "Guitar", "emoji": "🎸" },
+        { "id": "fun.cupcake", "name": "Cupcake", "emoji": "🧁" }
+      ]
+    },
+    {
+      "id": "storybook",
+      "name": "Storybook Friends",
+      "art": "image",
+      "style": "storybook",
+      "icons": [
+        { "id": "storybook.fox", "name": "Fox", "emoji": "🦊", "subject": "a curious red fox kit with a fluffy white-tipped tail curled around its front paws, head tilted" },
+        { "id": "storybook.owl", "name": "Owl", "emoji": "🦉", "subject": "a round little brown owl with huge amber eyes and tufted ears, wings tucked" },
+        { "id": "storybook.bunny", "name": "Bunny", "emoji": "🐰", "subject": "a cream-coloured bunny with one big floppy ear, pink cheeks and a happy smile" },
+        { "id": "storybook.bear", "name": "Bear", "emoji": "🐻", "subject": "a chubby honey-brown bear cub sitting up, smiling with its mouth open" },
+        { "id": "storybook.otter", "name": "Otter", "emoji": "🦦", "subject": "a sleek brown otter pup, head and shoulders, with round whisker pads and a big happy grin" },
+        { "id": "storybook.hedgehog", "name": "Hedgehog", "emoji": "🦔", "subject": "a small hedgehog with soft rounded spines and a button nose, peeking up" },
+        { "id": "storybook.penguin", "name": "Penguin", "emoji": "🐧", "subject": "a fluffy grey penguin chick wearing a chunky bright red scarf" },
+        { "id": "storybook.elephant", "name": "Elephant", "emoji": "🐘", "subject": "a baby elephant in soft blue-grey with big ears and its trunk curled up happily" },
+        { "id": "storybook.turtle", "name": "Turtle", "emoji": "🐢", "subject": "a little green turtle with a patterned shell, stretching its neck out with a smile" },
+        { "id": "storybook.dragon", "name": "Dragon", "emoji": "🐉", "subject": "a friendly baby dragon in teal with small rounded wings and stubby horns, no fire" },
+        { "id": "storybook.unicorn", "name": "Unicorn", "emoji": "🦄", "subject": "a white unicorn foal with a pastel rainbow mane and a short golden horn" },
+        { "id": "storybook.whale", "name": "Whale", "emoji": "🐳", "subject": "a round blue whale calf seen from the front, with rosy cheeks and a big smile" }
+      ]
+    },
+    {
+      "id": "november",
+      "name": "November",
+      "art": "image",
+      "style": "storybook",
+      "icons": [
+        { "id": "november.turkey", "name": "Turkey", "emoji": "🦃", "subject": "a plump, friendly turkey chick with a big fan of rounded autumn-coloured tail feathers, smiling" },
+        { "id": "november.squirrel", "name": "Squirrel", "emoji": "🐿️", "subject": "a fluffy red squirrel hugging one big chunky acorn, bushy tail curled up behind it" },
+        { "id": "november.pumpkin", "name": "Pumpkin", "emoji": "🎃", "subject": "a round, smiling orange pumpkin character with a curly green stem and one big leaf" },
+        { "id": "november.maple-leaf", "name": "Maple Leaf", "emoji": "🍁", "subject": "a cheerful red-and-orange maple leaf character with a small happy face" },
+        { "id": "november.acorn", "name": "Acorn", "emoji": "🌰", "subject": "a round, smiling acorn character wearing its textured cap like a little hat" },
+        { "id": "november.pie", "name": "Pie", "emoji": "🥧", "subject": "a warm golden pie with a chunky lattice crust and a happy face, seen at three-quarters" },
+        { "id": "november.mushroom", "name": "Mushroom", "emoji": "🍄", "subject": "a round red-capped mushroom with big white spots and a happy face" },
+        { "id": "november.raccoon", "name": "Raccoon", "emoji": "🦝", "subject": "a cheerful raccoon kit, head and shoulders, wearing a cosy orange knitted hat" }
+      ]
+    },
+    {
+      "id": "december",
+      "name": "December",
+      "art": "image",
+      "style": "storybook",
+      "icons": [
+        { "id": "december.snowman", "name": "Snowman", "emoji": "☃️", "subject": "a round snowman with a carrot nose, a chunky red knitted scarf and a big smile" },
+        { "id": "december.reindeer", "name": "Reindeer", "emoji": "🦌", "subject": "a baby reindeer, head and shoulders, with soft brown fur, small rounded antlers and a shiny black nose" },
+        { "id": "december.polar-bear", "name": "Polar Bear", "emoji": "🐻‍❄️", "subject": "a fluffy white polar bear cub wearing a green knitted hat with a big pom-pom" },
+        { "id": "december.gingerbread", "name": "Gingerbread", "emoji": "🍪", "subject": "a smiling gingerbread cookie person with thick white icing buttons and a big grin" },
+        { "id": "december.tree", "name": "Tree", "emoji": "🎄", "subject": "a small, round evergreen holiday tree with a few big chunky coloured baubles and a gold star" },
+        { "id": "december.present", "name": "Present", "emoji": "🎁", "subject": "a smiling wrapped present in bright paper with a big floppy red bow" },
+        { "id": "december.mitten", "name": "Mitten", "emoji": "🧤", "subject": "a cosy red knitted mitten with a chunky white snowflake pattern and a happy face" },
+        { "id": "december.cocoa", "name": "Cocoa", "emoji": "☕️", "subject": "a round mug of hot cocoa topped with big marshmallows, with a happy face on the mug" }
+      ]
+    }
+  ]
+}
