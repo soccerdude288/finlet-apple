@@ -524,3 +524,26 @@ schemes:
       targets:
         - FinletTVTests
         - FinletTVUITests
+  # Unit tests alone, for Xcode Cloud: the UI tests need the mock server.
+  MovieTimeUnit:
+    build:
+      targets:
+        MovieTime: all
+        MovieTimeTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MovieTimeTests
+  FinletTVUnit:
+    build:
+      targets:
+        FinletTV: all
+        FinletTVTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FinletTVTests
