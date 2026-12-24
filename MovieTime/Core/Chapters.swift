@@ -26,7 +26,7 @@ public struct ChapterMarker: Equatable, Identifiable {
 public enum Chapters {
 
     /// Markers from the dto's chapter list, sorted by start time. Unnamed
-    /// chapters fall back to "Chapter N" numbered by chronological position.
+    /// or blank chapters fall back to "Chapter N" numbered by chronological position.
     /// Items with 0–1 chapters yield [] — a single chapter at 0:00 marks
     /// nothing.
     public static func markers(from chapters: [ChapterInfo]?) -> [ChapterMarker] {
@@ -35,9 +35,11 @@ public enum Chapters {
             .sorted { $0.startSeconds < $1.startSeconds }
             .enumerated()
             .map { offset, chapter in
-                ChapterMarker(
+                let name = chapter.name ?? ""
+                let isBlank = name.allSatisfy(\.isWhitespace)
+                return ChapterMarker(
                     index: offset,
-                    name: chapter.name?.isEmpty == false ? chapter.name! : "Chapter \(offset + 1)",
+                    name: isBlank ? "Chapter \(offset + 1)" : name,
                     startSeconds: max(0, chapter.startSeconds)
                 )
             }

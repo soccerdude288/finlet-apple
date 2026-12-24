@@ -41,6 +41,17 @@ final class ChaptersTests: XCTestCase {
         )
     }
 
+    func testBlankNamesFallBackToo() {
+        let markers = Chapters.markers(from: [
+            ChapterInfo(name: "   ", startPositionTicks: 0),
+            ChapterInfo(name: " Finale ", startPositionTicks: JellyfinTicks.ticks(fromSeconds: 50)),
+        ])
+        XCTAssertEqual(
+            markers.map(\.name), ["Chapter 1", " Finale "],
+            "a whitespace-only name is no name; a real name is kept as is"
+        )
+    }
+
     func testNoOrSingleChapterYieldsNoMarkers() {
         XCTAssertEqual(Chapters.markers(from: nil), [])
         XCTAssertEqual(Chapters.markers(from: []), [])
