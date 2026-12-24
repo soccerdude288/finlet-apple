@@ -3,7 +3,9 @@
 __pycache__/
 
 # Xcode and Swift
+# The project is generated from project.yml, but Xcode Cloud needs it in git.
 *.xcodeproj/
+!/MovieTime.xcodeproj/
 xcuserdata/
 DerivedData/
 .build/

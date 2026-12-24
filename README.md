@@ -79,7 +79,13 @@ scripts/test-all.sh --quick   # unit tests for all three apps
 scripts/test-all.sh           # adds the UI tests, against the mock server
 ```
 
-The script expects the iOS 26.5, iOS 27.0 and tvOS 27.0 simulators, with the device names at the
+`MovieTime.xcodeproj` is generated from `project.yml` and kept in git because Xcode Cloud needs it.
+Run `xcodegen generate` and commit the result whenever you add, move or remove a file.
+
+On Xcode Cloud, `ci_scripts/ci_post_clone.sh` fetches the SDKs. Use the `MovieTimeUnit`, `Finlet`
+and `FinletTVUnit` schemes there: they run the unit tests alone, without the mock server.
+
+`test-all.sh` expects the iOS 26.5, iOS 27.0 and tvOS 27.0 simulators, with the device names at the
 top of the file. `scripts/mock_jellyfin.py` is a small made-up Jellyfin server that uses only the
 Python standard library, so you can try the apps without a server of your own.
 `scripts/jellyfin_smoke.py` replays the app's main requests against a real server and reports any
