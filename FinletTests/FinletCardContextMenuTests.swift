@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Finlet
 
@@ -207,5 +208,73 @@ final class FinletCardContextMenuTests: XCTestCase {
             FinletCardVerb.goToSeries.title(for: orphan, phase: nil, copy: AppCopy(mode: .kid)),
             "View series"
         )
+    }
+}
+
+// MARK: - Card tap area
+
+/// A plain view standing in for the neighbouring card.
+private struct NeighbourView: UIViewRepresentable {
+    let view: UIView
+    func makeUIView(context: Context) -> UIView { view }
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+/// Home videos have wide thumbnails. Filling a tall poster, the picture is
+/// far wider than the card, and clipping hides the excess without stopping
+/// it from taking taps: tapping one poster opened the one after it.
+@MainActor
+final class FinletCardTapAreaTests: XCTestCase {
+
+    func testWideArtworkDoesNotTakeTapsOutsideItsCard() async throws {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wide-\(UUID().uuidString).png")
+        try UIGraphicsImageRenderer(size: CGSize(width: 1600, height: 900)).pngData { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1600, height: 900))
+        }.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        let neighbour = UIView()
+        let card = PosterCard(
+            item: MediaItem(id: "wide", name: "Wide", type: .movie),
+            localImageURL: file,
+            width: 100,
+            onTap: {}
+        )
+        let root = ZStack(alignment: .topLeading) {
+            NeighbourView(view: neighbour)
+            card.padding(.leading, 150)
+        }
+        .frame(width: 400, height: 300, alignment: .topLeading)
+        .environment(\.theme, .finlet)
+
+        let scene = try XCTUnwrap(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        )
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = .alert + 1
+        window.rootViewController = UIHostingController(rootView: root)
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        let scale = window.traitCollection.displayScale
+        let pixels = CGSize(width: 100 * scale, height: 100 / Metrics.posterAspect * scale)
+        let deadline = Date().addingTimeInterval(10)
+        while ImageLoader.cachedImage(for: file, pixelSize: pixels) == nil, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertNotNil(ImageLoader.cachedImage(for: file, pixelSize: pixels), "the artwork never loaded")
+        // The picture fades in after it is cached.
+        try await Task.sleep(for: .milliseconds(500))
+
+        func hit(_ x: CGFloat) -> UIView? {
+            window.hitTest(neighbour.convert(CGPoint(x: x, y: 75), to: window), with: nil)
+        }
+        XCTAssertIdentical(hit(20), neighbour, "well clear of the picture")
+        XCTAssertIdentical(hit(100), neighbour, "left of the card, under the hidden part of the picture")
+        XCTAssertIdentical(hit(300), neighbour, "right of the card, under the hidden part of the picture")
+        XCTAssertNotNil(hit(200))
+        XCTAssertNotIdentical(hit(200), neighbour, "the card itself still takes taps")
     }
 }
