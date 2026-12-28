@@ -4063,9 +4063,10 @@ final class AppStoreTests: XCTestCase {
         let rerunParked = await waitUntil { self.api.parkedResumeCount == 1 }
         XCTAssertTrue(rerunParked, "the in-flight run makes one more pass")
         XCTAssertEqual(api.resumeCallCount, 2)
-        // First-phase fetches run together, so the rerun has already asked for
-        // Latest while its Resume is parked.
-        XCTAssertEqual(api.latestItemsCallCount, 2, "the rerun's phase 1 is in flight")
+        // First-phase fetches run together, so the rerun asks for Latest while
+        // its Resume is parked. In either order: Resume can park first.
+        let latestAsked = await waitUntil { self.api.latestItemsCallCount == 2 }
+        XCTAssertTrue(latestAsked, "the rerun's phase 1 is in flight")
         api.releaseParkedResume()
 
         await second.value
