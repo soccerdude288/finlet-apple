@@ -474,8 +474,13 @@ public struct ItemImageView: View {
                         .transition(.opacity)
                     }
                 }
+                // Clipping hides the part of a wide picture that overflows
+                // the frame but leaves it tappable, so it took taps meant
+                // for the card beside it. The frame below takes them instead.
+                .allowsHitTesting(false)
             )
             .clipped()
+            .contentShape(Rectangle())
             .overlay {
                 GeometryReader { geo in
                     Color.clear.task(id: "\(loadID)|\(Int(geo.size.width * displayScale))|\(Int(geo.size.height * displayScale))") {
