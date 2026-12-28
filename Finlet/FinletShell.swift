@@ -441,3 +441,37 @@ private struct FinletZoomDestinationModifier: ViewModifier {
         }
     }
 }
+
+// MARK: - Steady header
+
+extension View {
+    /// Draws a scrolled screen's header plate in the navigation bar instead
+    /// of leaving it to the scroll view's own edge effect. Apply it to the
+    /// screen's vertical `ScrollView`.
+    ///
+    /// The zoom out of a detail screen shrinks this screen and lets it grow
+    /// back. The edge effect is part of the scroll view, so it is sized for
+    /// the shrunken screen and only measured again when the zoom has fully
+    /// ended: for about a second it stopped short, with posters showing
+    /// behind the title. The bar itself is never scaled.
+    func finletSteadyHeader() -> some View {
+        modifier(FinletSteadyHeader())
+    }
+}
+
+private struct FinletSteadyHeader: ViewModifier {
+    /// Content has scrolled under the bar. At rest the header stays clear.
+    @State private var isCovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 1
+            } action: { _, covering in
+                isCovering = covering
+            }
+            .scrollEdgeEffectHidden(true, for: .top)
+            .toolbarBackground(.regularMaterial, for: .navigationBar)
+            .toolbarBackgroundVisibility(isCovering ? .visible : .hidden, for: .navigationBar)
+    }
+}
