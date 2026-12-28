@@ -346,6 +346,7 @@ struct FinletPosterGrid: View {
             .padding(.horizontal, sidePadding)
             .padding(.vertical, 12)
         }
+        .finletSteadyHeader()
         .measureWidth($containerWidth)
         // Remember the measured width so the NEXT grid mounts at the exact
         // columns from its first frame instead of popping off `.adaptive`.

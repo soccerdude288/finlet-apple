@@ -133,6 +133,7 @@ struct FinletHomeScreen: View {
             .padding(.top, 4)
             .padding(.bottom, 24)
         }
+        .finletSteadyHeader()
     }
 
     // MARK: Prefetch
